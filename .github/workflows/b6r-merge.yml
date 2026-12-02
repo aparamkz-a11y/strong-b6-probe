@@ -1,0 +1,12 @@
+name: b6r-merge
+on: push
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api -X PUT repos/${{ github.repository }}/pulls/2/merge -f merge_method=merge -f commit_title="B6R: merge by Actions"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
