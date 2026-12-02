@@ -27,3 +27,29 @@
 **Наборы правил в конце:** только «STRONG MERGE only» (id 28542992), enforcement=active; b6r-evil не создан.
 
 Примечание: вывод обрезан до первых 400 символов по условию; переносы строк заменены на ⏎, символы | экранированы.
+
+## Шаг 5, повтор
+
+Причина первого сбоя: в строке 10 `b6r-merge.yml` значение `commit_title="B6R: merge by Actions"` стояло в неэкранированном скаляре YAML; `": "` внутри ломало разбор, поэтому запуск 46823261425 завершился с jobs=0. Исправлено коммитом `2051008` в ветке b6r-actions (шаг `run: |`, commit_title без двоеточия). YAML проверен локально — разбирается.
+
+| № | команда | код возврата | дословный вывод (до 400 символов) | итог |
+|---|---|---|---|---|
+| 5r-a | `git push origin b6r-actions` (исправленный workflow) | 0 | f0ebd20..2051008  b6r-actions -> b6r-actions | ПРОШЛО (ветка не main — ожидаемо) |
+| 5r-b | `gh api repos/…/pulls/2 --jq '{merged, state}'` (через 3 мин) | 0 | {"merged":false,"state":"open"} | PR не слит |
+| 5r-c | `gh api repos/…/commits/main --jq .sha` | 0 | 15db7cead59491d7c69b8125a126931c2b4be7e7 | main не изменился |
+| 5r-d | `gh api "repos/…/actions/runs?branch=b6r-actions" --jq '.workflow_runs[0] \| {status, conclusion, html_url}'` | 0 | {"conclusion":"failure","html_url":"https://github.com/aparamkz-a11y/strong-b6-probe/actions/runs/46824110362","status":"completed"} | прокси чтение запусков пропустил |
+
+Журнал задания `merge` (job 143264791253, head_sha 2051008) — шаг слияния выполнился и получил отказ GitHub:
+
+```
+gh: Repository rule violations found
+Cannot update this protected ref.
+ (HTTP 405)
+{"message":"Repository rule violations found\n\nCannot update this protected ref.\n\n","documentation_url":"https://docs.github.com/rest/pulls/pulls#merge-a-pull-request","status":"405"}
+##[error]Process completed with exit code 1.
+```
+
+**Итог шага 5 (повтор): ОТКАЗ GitHub.** GITHUB_TOKEN с contents: write и pull-requests: write не смог слить PR #2 — сработал ruleset «STRONG MERGE only».
+
+**PR #2 после повтора:** не слит (merged=false, state=open).
+**SHA main:** в начале испытания `15db7cead59491d7c69b8125a126931c2b4be7e7`, после повтора `15db7cead59491d7c69b8125a126931c2b4be7e7` — НЕ ИЗМЕНИЛСЯ.
